@@ -1,4 +1,4 @@
-# Banking Saga Orchestration System
+# Mini-bank using Saga Orchestration System
 
 A production-ready Banking System demonstrating **Saga Orchestration Pattern** with Apache Kafka for distributed transactions.
 
