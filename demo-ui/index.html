@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banking Saga Orchestration - Demo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>🏦 Banking Saga Orchestration System</h1>
+                <p class="subtitle">Microservices with Rate Limiting Demo</p>
+            </div>
+            <div class="status-indicator">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Checking...</span>
+            </div>
+        </header>
+
+        <!-- Rate Limit Status -->
+        <div class="rate-limit-panel">
+            <h3>⚡ Rate Limiter Status</h3>
+            <div class="rate-limit-info">
+                <div class="rate-stat">
+                    <span class="stat-label">Requests Made</span>
+                    <span class="stat-value" id="requestCount">0</span>
+                </div>
+                <div class="rate-stat">
+                    <span class="stat-label">Rate Limited</span>
+                    <span class="stat-value" id="rateLimitedCount">0</span>
+                </div>
+                <div class="rate-stat">
+                    <span class="stat-label">Success Rate</span>
+                    <span class="stat-value" id="successRate">100%</span>
+                </div>
+            </div>
+            <div class="token-bucket">
+                <div class="bucket-label">Token Bucket (Estimated)</div>
+                <div class="bucket-bar">
+                    <div class="bucket-fill" id="bucketFill" style="width: 100%"></div>
+                </div>
+                <div class="bucket-text"><span id="tokenCount">10</span> / 10 tokens</div>
+            </div>
+        </div>
+
+        <div class="header-content">
+            <h1>🏦 Banking Saga Orchestration System</h1>
+            <p class="subtitle">Microservices with Rate Limiting Demo</p>
+        </div>
+        <div class="status-indicator">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Checking...</span>
+        </div>
+        </header>
+
+        <!-- Rate Limit Status -->
+        <div class="rate-limit-panel">
+            <h3>⚡ Rate Limiter Status</h3>
+            <div class="rate-limit-info">
+                <div class="rate-stat">
+                    <span class="stat-label">Requests Made</span>
+                    <span class="stat-value" id="requestCount">0</span>
+                </div>
+                <div class="rate-stat">
+                    <span class="stat-label">Rate Limited</span>
+                    <span class="stat-value" id="rateLimitedCount">0</span>
+                </div>
+                <div class="rate-stat">
+                    <span class="stat-label">Success Rate</span>
+                    <span class="stat-value" id="successRate">100%</span>
+                </div>
+            </div>
+            <div class="token-bucket">
+                <div class="bucket-label">Token Bucket (Estimated)</div>
+                <div class="bucket-bar">
+                    <div class="bucket-fill" id="bucketFill" style="width: 100%"></div>
+                </div>
+                <div class="bucket-text"><span id="tokenCount">10</span> / 10 tokens</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-grid">
+            <!-- Left Panel: Actions -->
+            <div class="panel">
+                <h2>📋 Actions</h2>
+
+                <!-- Create Account -->
+                <div class="action-section">
+                    <h3>1. Create Account</h3>
+                    <input type="text" id="ownerName" placeholder="Account Owner Name" class="input-field">
+                    <button onclick="createAccount()" class="btn btn-primary">Create Account</button>
+                </div>
+
+                <!-- Check Balance -->
+                <div class="action-section">
+                    <h3>2. Check Balance</h3>
+                    <input type="number" id="checkBalanceAccountId" placeholder="Account ID" class="input-field">
+                    <button onclick="checkBalance()" class="btn btn-info">Check Balance</button>
+                </div>
+
+                <!-- Deposit -->
+                <div class="action-section">
+                    <h3>3. Deposit Money</h3>
+                    <input type="number" id="depositAccountId" placeholder="Account ID" class="input-field">
+                    <input type="number" id="depositAmount" placeholder="Amount" class="input-field">
+                    <button onclick="deposit()" class="btn btn-success">Deposit</button>
+                </div>
+
+                <!-- Transfer -->
+                <div class="action-section">
+                    <h3>4. Transfer Money</h3>
+                    <input type="number" id="fromAccountId" placeholder="From Account ID" class="input-field">
+                    <input type="number" id="toAccountId" placeholder="To Account ID" class="input-field">
+                    <input type="number" id="transferAmount" placeholder="Amount" class="input-field">
+                    <button onclick="transfer()" class="btn btn-warning">Transfer</button>
+                </div>
+
+                <!-- Transaction History -->
+                <div class="action-section">
+                    <h3>5. Transaction History</h3>
+                    <input type="number" id="historyAccountId" placeholder="Account ID" class="input-field">
+                    <button onclick="viewTransactionHistory()" class="btn btn-info">View
+                        History</button>
+                </div>
+
+                <!-- Rate Limit Test -->
+                <div class="action-section highlight">
+                    <h3>🚀 Rate Limit Test</h3>
+                    <p class="help-text">Send multiple rapid requests to test rate limiting</p>
+                    <input type="number" id="burstCount" placeholder="Number of requests" value="15"
+                        class="input-field">
+                    <button onclick="burstTest()" class="btn btn-danger">Start Burst Test</button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Results & Logs -->
+            <div class="panel">
+                <h2>💰 Account Details</h2>
+                <div id="accountDetails" class="account-details">
+                    <p class="empty-state">Use "Check Balance" or "View History" to see account details
+                    </p>
+                </div>
+
+                <h2 style="margin-top: 2rem;">📜 Transaction History</h2>
+                <div id="transactionHistory" class="transaction-history">
+                    <p class="empty-state">No transactions to display</p>
+                </div>
+
+                <h2 style="margin-top: 2rem;">📊 Activity Log</h2>
+                <div id="activityLog" class="activity-log"></div>
+                <button onclick="clearLog()" class="btn btn-secondary">Clear Log</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8085/api';
+        let requestCount = 0;
+        let rateLimitedCount = 0;
+        let tokenCount = 10;
+        let createdAccounts = new Set(); // Track created account IDs
+
+        // Check API status on load
+        async function checkStatus() {
+            try {
+                // Try to create a test request to check if services are up
+                const response = await fetch(`${API_BASE}/accounts/1`, {
+                    method: 'GET'
+                });
+                updateStatus(true);
+            } catch (error) {
+                updateStatus(false);
+            }
+        }
+
+        function updateStatus(isOnline) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            if (isOnline) {
+                dot.className = 'status-dot online';
+                text.textContent = 'Services Online';
+            } else {
+                dot.className = 'status-dot offline';
+                text.textContent = 'Services Offline';
+            }
+        }
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('activityLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.innerHTML = `<span class="log-time">${timestamp}</span> ${message}`;
+            logDiv.insertBefore(entry, logDiv.firstChild);
+
+            // Keep only last 50 entries
+            while (logDiv.children.length > 50) {
+                logDiv.removeChild(logDiv.lastChild);
+            }
+        }
+
+        function updateRateLimit(wasRateLimited) {
+            requestCount++;
+            if (wasRateLimited) {
+                rateLimitedCount++;
+                tokenCount = Math.max(0, tokenCount - 1);
+            } else {
+                tokenCount = Math.max(0, tokenCount - 1);
+            }
+
+            // Refill tokens (10 per second)
+            setTimeout(() => {
+                tokenCount = Math.min(10, tokenCount + 1);
+                updateRateLimitUI();
+            }, 100);
+
+            updateRateLimitUI();
+        }
+
+        function updateRateLimitUI() {
+            document.getElementById('requestCount').textContent = requestCount;
+            document.getElementById('rateLimitedCount').textContent = rateLimitedCount;
+            const successRate = requestCount > 0 ? Math.round(((requestCount - rateLimitedCount) / requestCount) * 100) : 100;
+            document.getElementById('successRate').textContent = successRate + '%';
+            document.getElementById('tokenCount').textContent = tokenCount;
+            document.getElementById('bucketFill').style.width = (tokenCount * 10) + '%';
+        }
+
+        async function createAccount() {
+            const ownerName = document.getElementById('ownerName').value;
+            if (!ownerName) {
+                log('❌ Please enter account owner name', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/accounts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ownerName })
+                });
+
+                updateRateLimit(response.status === 429);
+
+                if (response.status === 429) {
+                    log('🚫 Rate Limited: Too many requests', 'error');
+                    return;
+                }
+
+                const data = await response.json();
+                createdAccounts.add(data.accountId);
+                log(`✅ Account created: ID ${data.accountId} - ${data.ownerName}`, 'success');
+                document.getElementById('ownerName').value = '';
+
+                // Show the created account
+                displayAccountDetails(data);
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function checkBalance() {
+            const accountId = document.getElementById('checkBalanceAccountId').value;
+            if (!accountId) {
+                log('❌ Please enter account ID', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/accounts/${accountId}`);
+
+                if (response.status === 404) {
+                    log(`❌ Account ${accountId} not found`, 'error');
+                    return;
+                }
+
+                if (!response.ok) {
+                    log(`❌ Error checking balance: ${response.status}`, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+                log(`✅ Balance retrieved for Account ${accountId}: $${data.balance.toFixed(2)}`, 'success');
+                displayAccountDetails(data);
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        function displayAccountDetails(account) {
+            const detailsDiv = document.getElementById('accountDetails');
+            detailsDiv.innerHTML = `
+                <div class="account-card">
+                    <div class="account-header">
+                        <span class="account-id">Account #${account.accountId}</span>
+                        <span class="account-balance">$${account.balance.toFixed(2)}</span>
+                    </div>
+                    <div class="account-owner">${account.ownerName}</div>
+                    <div class="account-meta">Created: ${new Date().toLocaleDateString()}</div>
+                </div>
+            `;
+        }
+
+        async function deposit() {
+            const accountId = document.getElementById('depositAccountId').value;
+            const amount = document.getElementById('depositAmount').value;
+
+            if (!accountId || !amount) {
+                log('❌ Please fill all deposit fields', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/deposits`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accountId: parseInt(accountId), amount: parseFloat(amount) })
+                });
+
+                updateRateLimit(response.status === 429);
+
+                if (response.status === 429) {
+                    log('🚫 Rate Limited: Too many requests', 'error');
+                    return;
+                }
+
+                if (!response.ok) {
+                    log(`❌ Deposit failed: ${response.status}`, 'error');
+                    return;
+                }
+
+                log(`✅ Deposited $${amount} to Account ${accountId}`, 'success');
+                document.getElementById('depositAmount').value = '';
+
+                // Refresh balance
+                setTimeout(() => {
+                    document.getElementById('checkBalanceAccountId').value = accountId;
+                    checkBalance();
+                }, 1000);
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function transfer() {
+            const fromAccountId = document.getElementById('fromAccountId').value;
+            const toAccountId = document.getElementById('toAccountId').value;
+            const amount = document.getElementById('transferAmount').value;
+
+            if (!fromAccountId || !toAccountId || !amount) {
+                log('❌ Please fill all transfer fields', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/transfers`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fromAccountId: parseInt(fromAccountId),
+                        toAccountId: parseInt(toAccountId),
+                        amount: parseFloat(amount)
+                    })
+                });
+
+                updateRateLimit(response.status === 429);
+
+                if (response.status === 429) {
+                    log('🚫 Rate Limited: Too many requests', 'error');
+                    return;
+                }
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`❌ Transfer failed: ${errorText}`, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+                log(`✅ Transfer initiated: $${amount} from Account ${fromAccountId} to ${toAccountId}`, 'success');
+                document.getElementById('transferAmount').value = '';
+
+                // Refresh balance of from account
+                setTimeout(() => {
+                    document.getElementById('checkBalanceAccountId').value = fromAccountId;
+                    checkBalance();
+                }, 1000);
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function viewTransactionHistory() {
+            const accountId = document.getElementById('historyAccountId').value;
+            if (!accountId) {
+                log('❌ Please enter account ID', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/transactions/account/${accountId}`);
+
+                if (response.status === 404) {
+                    log(`❌ No transactions found for Account ${accountId}`, 'error');
+                    document.getElementById('transactionHistory').innerHTML = '<p class="empty-state">No transactions found</p>';
+                    return;
+                }
+
+                if (!response.ok) {
+                    log(`❌ Error fetching transactions: ${response.status}`, 'error');
+                    return;
+                }
+
+                const transactions = await response.json();
+
+                // Handle both array and single object responses
+                const txArray = Array.isArray(transactions) ? transactions : [transactions];
+
+                if (txArray.length === 0) {
+                    document.getElementById('transactionHistory').innerHTML = '<p class="empty-state">No transactions found</p>';
+                    log(`ℹ️ No transactions for Account ${accountId}`, 'info');
+                    return;
+                }
+
+                displayTransactionHistory(txArray);
+                log(`✅ Retrieved ${txArray.length} transaction(s) for Account ${accountId}`, 'success');
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                document.getElementById('transactionHistory').innerHTML = '<p class="empty-state">Error loading transactions</p>';
+            }
+        }
+
+        function displayTransactionHistory(transactions) {
+            const historyDiv = document.getElementById('transactionHistory');
+
+            historyDiv.innerHTML = transactions.map(tx => {
+                const type = tx.type || 'UNKNOWN';
+                const typeClass = type === 'DEPOSIT' ? 'tx-deposit' : type === 'TRANSFER' ? 'tx-transfer' : 'tx-other';
+                const icon = type === 'DEPOSIT' ? '💰' : type === 'TRANSFER' ? '↔️' : '📝';
+
+                return `
+                    <div class="transaction-card ${typeClass}">
+                        <div class="tx-header">
+                            <span class="tx-icon">${icon}</span>
+                            <span class="tx-type">${type}</span>
+                            <span class="tx-amount">$${tx.amount.toFixed(2)}</span>
+                        </div>
+                        <div class="tx-details">
+                            <div>Account: #${tx.accountId}</div>
+                            ${tx.transferId ? `<div>Transfer ID: ${tx.transferId.substring(0, 8)}...</div>` : ''}
+                            <div class="tx-time">${new Date().toLocaleString()}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function burstTest() {
+            const count = parseInt(document.getElementById('burstCount').value) || 15;
+            log(`🚀 Starting burst test: ${count} rapid requests...`, 'info');
+
+            for (let i = 1; i <= count; i++) {
+                try {
+                    const response = await fetch(`${API_BASE}/transfers`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            fromAccountId: 5,
+                            toAccountId: 6,
+                            amount: 1.00
+                        })
+                    });
+
+                    updateRateLimit(response.status === 429);
+
+                    if (response.status === 429) {
+                        log(`Request ${i}/${count}: 🚫 RATE LIMITED`, 'error');
+                    } else if (response.ok) {
+                        log(`Request ${i}/${count}: ✅ Allowed`, 'success');
+                    } else {
+                        log(`Request ${i}/${count}: ⚠️ Error ${response.status}`, 'error');
+                    }
+                } catch (error) {
+                    log(`Request ${i}/${count}: ❌ Error`, 'error');
+                }
+
+                // Small delay to see the animation
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            log(`🏁 Burst test complete! Check rate limiter stats above.`, 'info');
+        }
+
+        function clearLog() {
+            document.getElementById('activityLog').innerHTML = '';
+            log('Log cleared', 'info');
+        }
+
+        // Initialize
+        checkStatus();
+        setInterval(checkStatus, 5000);
+        log('🚀 Banking System Demo UI loaded', 'info');
+    </script>
+</body>
+
+</html>

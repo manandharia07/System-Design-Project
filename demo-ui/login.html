@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Modern Banking System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>🏦 Banking System</h1>
+                <p class="subtitle">Secure Authentication</p>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="tab-btn active" onclick="switchTab('login')">Login</button>
+                <button class="tab-btn" onclick="switchTab('signup')">Sign Up</button>
+            </div>
+
+            <div id="error-message" class="error-message"></div>
+            <div id="success-message" class="success-message"></div>
+
+            <!-- Login Tab -->
+            <div id="login-tab" class="tab-content active">
+                <form onsubmit="handleLogin(event)">
+                    <input type="email" id="login-email" placeholder="Email Address" class="input-field" required>
+                    <input type="password" id="login-password" placeholder="Password" class="input-field" required>
+                    <button type="submit" class="btn btn-primary">Login</button>
+                </form>
+            </div>
+
+            <!-- Signup Tab -->
+            <div id="signup-tab" class="tab-content">
+                <form onsubmit="handleSignup(event)">
+                    <input type="text" id="signup-name" placeholder="Full Name" class="input-field" required>
+                    <input type="email" id="signup-email" placeholder="Email Address" class="input-field" required>
+                    <input type="password" id="signup-password" placeholder="Password (min 6 characters)"
+                        class="input-field" required minlength="6">
+                    <input type="number" id="signup-deposit" placeholder="Initial Deposit ($)" class="input-field"
+                        required min="0" step="0.01">
+                    <button type="submit" class="btn btn-success">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8085/api';
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('onclick').includes(tab));
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.toggle('active', content.id === tab + '-tab');
+            });
+            hideMessages();
+        }
+
+        function showError(message) {
+            const err = document.getElementById('error-message');
+            err.textContent = message;
+            err.style.display = 'block';
+            document.getElementById('success-message').style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            const suc = document.getElementById('success-message');
+            suc.textContent = message;
+            suc.style.display = 'block';
+            document.getElementById('error-message').style.display = 'none';
+        }
+
+        function hideMessages() {
+            document.getElementById('error-message').style.display = 'none';
+            document.getElementById('success-message').style.display = 'none';
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            hideMessages();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(errText || 'Invalid email or password');
+                }
+                const data = await response.json();
+                // Store JWT and user info
+                localStorage.setItem('jwt_token', data.token);
+                localStorage.setItem('user_email', data.email);
+                localStorage.setItem('account_id', data.accountId);
+                localStorage.setItem('owner_name', data.ownerName);
+                localStorage.setItem('balance', data.balance);
+                showSuccess(`✅ Login successful! Account ID: ${data.accountId}. Redirecting...`);
+                setTimeout(() => { window.location.href = 'index.html'; }, 1500);
+            } catch (e) {
+                showError(`❌ ${e.message}`);
+            }
+        }
+
+        async function handleSignup(event) {
+            event.preventDefault();
+            hideMessages();
+            const ownerName = document.getElementById('signup-name').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            const initialDeposit = parseFloat(document.getElementById('signup-deposit').value);
+
+            if (initialDeposit < 0) {
+                showError('❌ Initial deposit must be 0 or greater');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/signup`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ownerName, email, password, initialDeposit })
+                });
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(errText || 'Signup failed');
+                }
+                const data = await response.json();
+                // Store JWT and user info
+                localStorage.setItem('jwt_token', data.token);
+                localStorage.setItem('user_email', data.email);
+                localStorage.setItem('account_id', data.accountId);
+                localStorage.setItem('owner_name', data.ownerName);
+                localStorage.setItem('balance', data.balance);
+                showSuccess(`✅ Account created! Account ID: ${data.accountId}. Redirecting...`);
+                setTimeout(() => { window.location.href = 'index.html'; }, 1500);
+            } catch (e) {
+                showError(`❌ ${e.message}`);
+            }
+        }
+    </script>
+</body>
+
+</html>

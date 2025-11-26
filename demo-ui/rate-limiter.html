@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rate Limiter Test - Modern Banking System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .jwt-display {
+            background: var(--surface);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-md);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .jwt-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: var(--spacing-xs);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .jwt-token {
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+            color: var(--accent-green);
+            word-break: break-all;
+            background: rgba(0, 0, 0, 0.3);
+            padding: var(--spacing-sm);
+            border-radius: var(--radius-sm);
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        .copy-btn {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all var(--transition-fast);
+        }
+
+        .copy-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .api-response {
+            background: var(--surface);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-md);
+            margin-top: var(--spacing-md);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .response-header {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: var(--spacing-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .response-content {
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            background: rgba(0, 0, 0, 0.3);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-sm);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .clear-response-btn {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ff6b6b;
+            border: 1px solid #ff6b6b;
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all var(--transition-fast);
+        }
+
+        .clear-response-btn:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-links">
+            <a href="index.html" class="nav-link">Dashboard</a>
+            <a href="rate-limiter.html" class="nav-link active">Rate Limiter</a>
+        </div>
+        <div class="user-info-nav">
+            <div class="account-badge">
+                <span class="account-id-label">Account ID:</span>
+                <span class="account-id-value" id="navAccountId">--</span>
+            </div>
+            <button onclick="logout()" class="btn btn-secondary" style="width: auto; padding: 0.5rem 1.5rem;">
+                Logout
+            </button>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <div class="container">
+        <header class="header-content">
+            <div>
+                <h1>⚡ Rate Limiter Testing</h1>
+                <p class="subtitle">Test API rate limiting with burst requests</p>
+            </div>
+            <div class="status-indicator">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Checking...</span>
+            </div>
+        </header>
+
+        <!-- JWT Token Display -->
+        <section class="rate-limit-panel">
+            <h3>🔑 JWT Token</h3>
+            <div class="jwt-display">
+                <div class="jwt-label">
+                    <span>Current Token (Auto-refreshed from localStorage)</span>
+                    <button class="copy-btn" onclick="copyToken()">📋 Copy Token</button>
+                </div>
+                <div class="jwt-token" id="jwtTokenDisplay">No token available</div>
+            </div>
+        </section>
+
+        <!-- Rate Limiter Status Panel -->
+        <section class="rate-limit-panel">
+            <h3>📊 Rate Limiter Status</h3>
+            <div class="rate-limit-info">
+                <div class="rate-stat">
+                    <span class="stat-label">Requests Made</span>
+                    <span class="stat-value" id="requestCount">0</span>
+                </div>
+                <div class="rate-stat">
+                    <span class="stat-label">Rate Limited</span>
+                    <span class="stat-value" id="rateLimitedCount">0</span>
+                </div>
+                <div class="rate-stat">
+                    <span class="stat-label">Success Rate</span>
+                    <span class="stat-value" id="successRate">100%</span>
+                </div>
+            </div>
+            <div class="token-bucket">
+                <div class="bucket-label">🪣 Token Bucket (Estimated)</div>
+                <div class="bucket-bar">
+                    <div class="bucket-fill" id="bucketFill" style="width: 100%"></div>
+                </div>
+                <div class="bucket-text"><span id="tokenCount">10</span> / 10 tokens</div>
+            </div>
+        </section>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Left Panel: Burst Test Controls -->
+            <div class="panel">
+                <h2>🚀 Burst Test Configuration</h2>
+                <div class="action-section">
+                    <h3>Transfer Burst Test</h3>
+                    <p class="help-text">Send multiple transfer requests rapidly to test rate limiting</p>
+                    <input type="number" id="burstCount" placeholder="Number of requests" class="input-field" value="15"
+                        min="1" max="50" />
+                    <input type="number" id="fromAccountBurst" placeholder="From Account ID" class="input-field"
+                        value="5" />
+                    <input type="number" id="toAccountBurst" placeholder="To Account ID" class="input-field"
+                        value="6" />
+                    <input type="number" id="amountBurst" placeholder="Amount per transfer" class="input-field"
+                        value="1.00" step="0.01" min="0" />
+                    <button onclick="burstTest()" class="btn btn-danger">Run Burst Test</button>
+                </div>
+                <div class="action-section">
+                    <h3>Single API Test</h3>
+                    <p class="help-text">Test individual API endpoints and see responses</p>
+                    <button onclick="testGetAccount()" class="btn btn-info">Test: Get Account</button>
+                    <button onclick="testGetTransactions()" class="btn btn-info" style="margin-top: 0.5rem;">Test: Get
+                        Transactions</button>
+                </div>
+                <div class="action-section">
+                    <h3>Reset Statistics</h3>
+                    <p class="help-text">Clear all rate limiter statistics and logs</p>
+                    <button onclick="resetStats()" class="btn btn-secondary">Reset All Stats</button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Activity Log & API Response -->
+            <div class="panel">
+                <h2>📝 Activity Log</h2>
+                <div id="activityLog" class="activity-log">
+                    <!-- Log entries will be appended here -->
+                </div>
+                <button onclick="clearLog()" class="btn btn-secondary clear-log-btn">Clear Log</button>
+
+                <!-- API Response Display -->
+                <div class="api-response">
+                    <div class="response-header">
+                        <span>📡 Latest API Response</span>
+                        <button class="clear-response-btn" onclick="clearResponse()">Clear</button>
+                    </div>
+                    <div class="response-content" id="apiResponseDisplay">No API calls made yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8085/api';
+        let requestCount = 0;
+        let rateLimitedCount = 0;
+        let tokenCount = 10;
+
+        // Helper to get auth headers
+        function getAuthHeaders() {
+            const token = localStorage.getItem('jwt_token');
+            return token ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+        }
+
+        // Display JWT token
+        function displayJWT() {
+            const token = localStorage.getItem('jwt_token');
+            const display = document.getElementById('jwtTokenDisplay');
+            if (token) {
+                display.textContent = token;
+                display.style.color = 'var(--accent-green)';
+            } else {
+                display.textContent = 'No token available - Please login';
+                display.style.color = '#ff6b6b';
+            }
+        }
+
+        // Copy token to clipboard
+        function copyToken() {
+            const token = localStorage.getItem('jwt_token');
+            if (token) {
+                navigator.clipboard.writeText(token).then(() => {
+                    log('✅ Token copied to clipboard', 'success');
+                }).catch(() => {
+                    log('❌ Failed to copy token', 'error');
+                });
+            } else {
+                log('❌ No token to copy', 'error');
+            }
+        }
+
+        // Display API response
+        function displayAPIResponse(response, status) {
+            const display = document.getElementById('apiResponseDisplay');
+            const formattedResponse = JSON.stringify(response, null, 2);
+            display.textContent = `Status: ${status}\n\n${formattedResponse}`;
+        }
+
+        // Clear API response
+        function clearResponse() {
+            document.getElementById('apiResponseDisplay').textContent = 'No API calls made yet';
+        }
+
+        // Test Get Account API
+        async function testGetAccount() {
+            const accountId = localStorage.getItem('account_id');
+            if (!accountId) {
+                log('❌ No account ID found', 'error');
+                return;
+            }
+
+            log(`🔍 Testing GET /api/accounts/${accountId}`, 'info');
+            try {
+                const res = await fetch(`${API_BASE}/accounts/${accountId}`, {
+                    headers: getAuthHeaders()
+                });
+                const data = await res.json();
+                displayAPIResponse(data, res.status);
+                if (res.ok) {
+                    log(`✅ Get Account successful (Status: ${res.status})`, 'success');
+                } else {
+                    log(`❌ Get Account failed (Status: ${res.status})`, 'error');
+                }
+            } catch (e) {
+                log(`❌ Error: ${e.message}`, 'error');
+                displayAPIResponse({ error: e.message }, 'ERROR');
+            }
+        }
+
+        // Test Get Transactions API
+        async function testGetTransactions() {
+            const accountId = localStorage.getItem('account_id');
+            if (!accountId) {
+                log('❌ No account ID found', 'error');
+                return;
+            }
+
+            log(`🔍 Testing GET /api/transactions/account/${accountId}`, 'info');
+            try {
+                const res = await fetch(`${API_BASE}/transactions/account/${accountId}`, {
+                    headers: getAuthHeaders()
+                });
+                const data = await res.json();
+                displayAPIResponse(data, res.status);
+                if (res.ok) {
+                    log(`✅ Get Transactions successful (Status: ${res.status})`, 'success');
+                } else {
+                    log(`❌ Get Transactions failed (Status: ${res.status})`, 'error');
+                }
+            } catch (e) {
+                log(`❌ Error: ${e.message}`, 'error');
+                displayAPIResponse({ error: e.message }, 'ERROR');
+            }
+        }
+
+        // Check authentication on load
+        function checkAuth() {
+            const token = localStorage.getItem('jwt_token');
+            if (!token) {
+                window.location.href = 'login.html';
+            } else {
+                const accountId = localStorage.getItem('account_id') || 'N/A';
+                document.getElementById('navAccountId').textContent = accountId;
+                displayJWT();
+            }
+        }
+
+        async function checkStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/accounts/1`, { method: 'GET' });
+                updateStatus(true);
+            } catch (e) {
+                updateStatus(false);
+            }
+        }
+
+        function updateStatus(ok) {
+            const dot = document.getElementById('statusDot');
+            const txt = document.getElementById('statusText');
+            if (ok) {
+                dot.className = 'status-dot online';
+                txt.textContent = 'Services Online';
+            } else {
+                dot.className = 'status-dot offline';
+                txt.textContent = 'Services Offline';
+            }
+        }
+
+        function log(msg, type = 'info') {
+            const logDiv = document.getElementById('activityLog');
+            const ts = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.innerHTML = `<span class="log-time">${ts}</span> ${msg}`;
+            logDiv.insertBefore(entry, logDiv.firstChild);
+            while (logDiv.children.length > 100) logDiv.removeChild(logDiv.lastChild);
+        }
+
+        function updateRateLimit(limited) {
+            requestCount++;
+            if (limited) rateLimitedCount++;
+            tokenCount = Math.max(0, tokenCount - 1);
+            setTimeout(() => { tokenCount = Math.min(10, tokenCount + 1); updateRateLimitUI(); }, 100);
+            updateRateLimitUI();
+        }
+
+        function updateRateLimitUI() {
+            document.getElementById('requestCount').textContent = requestCount;
+            document.getElementById('rateLimitedCount').textContent = rateLimitedCount;
+            const success = requestCount > 0 ? Math.round(((requestCount - rateLimitedCount) / requestCount) * 100) : 100;
+            document.getElementById('successRate').textContent = success + '%';
+            document.getElementById('tokenCount').textContent = tokenCount;
+            document.getElementById('bucketFill').style.width = (tokenCount * 10) + '%';
+        }
+
+        async function burstTest() {
+            const count = parseInt(document.getElementById('burstCount').value) || 15;
+            const from = parseInt(document.getElementById('fromAccountBurst').value) || 5;
+            const to = parseInt(document.getElementById('toAccountBurst').value) || 6;
+            const amount = parseFloat(document.getElementById('amountBurst').value) || 1.00;
+
+            if (count < 1 || count > 50) {
+                log('❌ Please enter a burst count between 1 and 50', 'error');
+                return;
+            }
+
+            log(`🚀 Starting burst test: ${count} requests from Account ${from} to ${to}`, 'info');
+
+            for (let i = 1; i <= count; i++) {
+                try {
+                    const res = await fetch(`${API_BASE}/transfers`, {
+                        method: 'POST',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify({ fromAccountId: from, toAccountId: to, amount: amount })
+                    });
+                    updateRateLimit(res.status === 429);
+
+                    // Display last response
+                    if (i === count) {
+                        try {
+                            const data = await res.json();
+                            displayAPIResponse(data, res.status);
+                        } catch (e) {
+                            displayAPIResponse({ message: await res.text() }, res.status);
+                        }
+                    }
+
+                    if (res.status === 429) log(`Request ${i}/${count}: 🚫 RATE LIMITED`, 'error');
+                    else if (res.ok) log(`Request ${i}/${count}: ✅ Allowed`, 'success');
+                    else log(`Request ${i}/${count}: ⚠️ Error ${res.status}`, 'warning');
+                } catch (e) { log(`Request ${i}/${count}: ❌ Error: ${e.message}`, 'error'); }
+                await new Promise(r => setTimeout(r, 50));
+            }
+            log('🏁 Burst test complete', 'info');
+        }
+
+        function resetStats() {
+            requestCount = 0;
+            rateLimitedCount = 0;
+            tokenCount = 10;
+            updateRateLimitUI();
+            log('🔄 Statistics reset', 'info');
+        }
+
+        function clearLog() {
+            document.getElementById('activityLog').innerHTML = '';
+            log('🗑️ Log cleared', 'info');
+        }
+
+        function logout() {
+            localStorage.removeItem('jwt_token');
+            localStorage.removeItem('user_email');
+            localStorage.removeItem('account_id');
+            localStorage.removeItem('owner_name');
+            localStorage.removeItem('balance');
+            window.location.href = 'login.html';
+        }
+
+        // Refresh JWT display every 5 seconds
+        setInterval(() => {
+            displayJWT();
+        }, 5000);
+
+        // Init
+        checkAuth();
+        checkStatus();
+        setInterval(checkStatus, 5000);
+        log('⚡ Rate Limiter Test Page loaded', 'info');
+    </script>
+</body>
+
+</html>

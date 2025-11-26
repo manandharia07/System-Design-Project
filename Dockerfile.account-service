@@ -1,0 +1,17 @@
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /app
+
+# Copy the entire multi-module project
+COPY . .
+
+# Build only account-service (and its dependencies like common)
+RUN mvn -pl account-service -am clean package -DskipTests
+
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+
+# Copy the built JAR
+COPY --from=build /app/account-service/target/account-service-1.0.0.jar app.jar
+
+EXPOSE 8081
+ENTRYPOINT ["java", "-jar", "app.jar"]

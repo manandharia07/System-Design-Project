@@ -1,0 +1,102 @@
+spring:
+  application:
+    name: api-gateway
+  
+  # Redis configuration for rate limiting
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+  
+  cloud:
+    gateway:
+      routes:
+        # Route for transfers with rate limiting
+        - id: transfers-route
+          uri: ${ORCHESTRATOR_SERVICE_URL:http://localhost:8080}
+          predicates:
+            - Path=/api/transfers/**
+          filters:
+            - StripPrefix=0
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 10
+                redis-rate-limiter.requestedTokens: 1
+
+        # Route for deposits with rate limiting
+        - id: deposits-route
+          uri: ${ORCHESTRATOR_SERVICE_URL:http://localhost:8080}
+          predicates:
+            - Path=/api/deposits/**
+          filters:
+            - StripPrefix=0
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 10
+                redis-rate-limiter.requestedTokens: 1
+
+        # Route for accounts (with rate limiting for read operations)
+        - id: accounts-orchestrator-route
+          uri: ${ORCHESTRATOR_SERVICE_URL:http://localhost:8080}
+          predicates:
+            - Path=/api/accounts/**
+          filters:
+            - StripPrefix=0
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 30
+                redis-rate-limiter.requestedTokens: 1
+        
+        # Route for authentication (signup/login - no rate limiting, public access)
+        - id: auth-route
+          uri: ${ACCOUNT_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=0
+
+        # Route for transactions (no rate limiting for read operations)
+        - id: transactions-route
+          uri: ${TRANSACTION_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/transactions/**
+          filters:
+            - StripPrefix=0
+
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:3000"
+              - "http://localhost:8080"
+              - "http://localhost:8085"
+              - "file://"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+
+server:
+  port: 8085
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.banking: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always
